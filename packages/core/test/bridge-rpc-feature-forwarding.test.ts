@@ -4,6 +4,7 @@ import { rmSync } from 'node:fs';
 import { Context } from '@deepseek-ai/cordis';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { roots, setup, parameterNames } from './support/bridge-rpc.js';
+import { closeServers, host, invoke } from './cli-inbox-fixture.js';
 
 afterEach(() => {
   for (const root of roots.splice(0)) {
@@ -40,6 +41,37 @@ describe('bridge typert service', () => {
     expect(read).toHaveBeenLastCalledWith({ botSlugs: ['ada'] });
     await expect(service.pairingRequests()).resolves.toEqual(value);
     expect(read).toHaveBeenLastCalledWith({});
+  });
+
+  it('pages approval history from the CLI through the declared RPC parameters', async () => {
+    const { service, methods } = setup();
+    const value = { entries: [], nextCursor: 'later' };
+    const read = vi.spyOn(methods, 'toolApprovalHistory').mockReturnValue({ ok: true, value });
+    const names = parameterNames(service.toolApprovalHistory);
+    const live = await host((_method, args) => {
+      const unexpected = Object.keys(args).filter((name) => !names.includes(name));
+      return unexpected.length > 0
+        ? { ok: false, error: { code: 'gateway/arguments-invalid', message: unexpected.join() } }
+        : {
+            ok: true,
+            value: Reflect.apply(
+              service.toolApprovalHistory,
+              service,
+              names.map((name) => args[name]),
+            ),
+          };
+    });
+    try {
+      for (const page of [{}, { limit: 1 }, { cursor: 'next' }, { limit: 1, cursor: 'next' }]) {
+        const flags = Object.entries(page).flatMap(([name, given]) => [`--${name}`, String(given)]);
+        const answer = await invoke(['tool-approval-history', 'ada', ...flags], live.url);
+        expect(answer.json).not.toHaveProperty('error');
+        expect(answer.code).toBe(0);
+        expect(read).toHaveBeenLastCalledWith({ slug: 'ada', ...page });
+      }
+    } finally {
+      await closeServers();
+    }
   });
 
   it('refuses workspace authorization without an authenticated Human invocation', () => {

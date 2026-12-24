@@ -42,7 +42,7 @@ describe('approval history and always-allow rules on the phone', () => {
   it('pages approval history with the Host cursor and drops malformed entries', async () => {
     const fake = new FakeHost();
     fake.methods.set('toolApprovalHistory', (args) =>
-      args['cursor'] === undefined
+      args['page'] === undefined
         ? { entries: [decided, { ...decided, outcome: 'maybe' }], nextCursor: 'next' }
         : {
             entries: [
@@ -76,7 +76,7 @@ describe('approval history and always-allow rules on the phone', () => {
     expect(second.entries[0]).toMatchObject({ outcome: 'rejected', external: true });
     expect(fake.calls.map((call) => [call.method, call.args])).toEqual([
       ['toolApprovalHistory', { slug }],
-      ['toolApprovalHistory', { slug, cursor: 'next' }],
+      ['toolApprovalHistory', { slug, page: { cursor: 'next' } }],
     ]);
 
     const now = Date.parse('2026-10-27T08:31:00.000Z');

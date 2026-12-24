@@ -736,7 +736,7 @@ describe('Human Inbox, assignment, Session and approval-rule commands', () => {
     expect((await invoke(['tool-approval-history'], live.url)).json.error.code).toBe('usage');
     expect(live.calls).toEqual([
       { method: 'toolApprovalHistory', args: { slug: 'ada' } },
-      { method: 'toolApprovalHistory', args: { slug: 'ada', limit: 5, cursor: 'next' } },
+      { method: 'toolApprovalHistory', args: { slug: 'ada', page: { limit: 5, cursor: 'next' } } },
     ]);
   });
 

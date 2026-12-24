@@ -113,7 +113,7 @@ export async function loadApprovalHistory(
   const answer = record(
     await client.call<unknown>('toolApprovalHistory', {
       slug,
-      ...(cursor === undefined ? {} : { cursor }),
+      ...(cursor === undefined ? {} : { page: { cursor } }),
     }),
   );
   if (!Array.isArray(answer?.['entries']))

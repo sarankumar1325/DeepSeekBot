@@ -922,15 +922,15 @@ function prepare(
       const limit = values.limit === undefined ? undefined : Number(values.limit);
       if (limit !== undefined && (!Number.isSafeInteger(limit) || limit < 1 || limit > 100))
         usage('--limit must be 1–100.');
+      const page = {
+        ...(limit === undefined ? {} : { limit }),
+        ...(values.cursor === undefined
+          ? {}
+          : { cursor: required(values.cursor, 'cursor', command) }),
+      };
       return {
         method: 'toolApprovalHistory',
-        args: {
-          slug,
-          ...(limit === undefined ? {} : { limit }),
-          ...(values.cursor === undefined
-            ? {}
-            : { cursor: required(values.cursor, 'cursor', command) }),
-        },
+        args: { slug, ...(Object.keys(page).length === 0 ? {} : { page }) },
       };
     }
     case 'tool-approval-rule-revoke': {
